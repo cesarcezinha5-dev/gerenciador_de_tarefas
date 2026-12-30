@@ -2,24 +2,17 @@
 require "config.php";
 require "banco.php";
 require "ajudantes.php";
+require "classes/Tarefa.php";
+require "classes/RepositorioTarefas.php";
 
-$exibir_tabela = true;  
+$repositorio_tarefas = new RepositorioTarefas($conexao);
+$exibir_tabela = true;
 
 $tem_erros = false;
 $erros_validacao = [];
-$tarefa = [
-    'id' => 0,
-    'nome' => '',
-    'descricao' => '',
-    'prazo' => '',
-    'prioridade' => 1,
-    'concluida' => ''
-];   
+$tarefa = new Tarefa();
+$tarefa->setPrioridade(1);
 
-    global $tem_erros, $erros_validacao, $tarefa;
-
-    $tem_erros = false;
-    $erros_validacao = [];
     if (tem_post()) {
         $tarefa = [
             'id'=> 0,
@@ -60,14 +53,10 @@ $tarefa = [
             header('Location: tarefas.php');
             die();
         }
-            
-            
-        $_SESSION['lista_tarefas'][] = $tarefa;
     }
 
 
-$lista_tarefas = buscar_tarefas($conexao);
-
+$tarefas = $repositorio_tarefas->buscar();
 require "template.php";
 ?>
 

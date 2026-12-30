@@ -1,8 +1,10 @@
 <?php
 
 require "config.php";
-include "banco.php";
-include "ajudantes.php";
+require "banco.php";
+require "ajudantes.php";
+require "classes/Tarefa.php";
+require "classes/RepositorioTarefas.php";
 
 $tem_erros = false;
 $erros_validacao = [];
@@ -27,43 +29,47 @@ $tem_erros = false;
 $erros_validacao = array();
 
 if (tem_post()){
-    $tarefa_id = $_POST['tarefa_id'];
-
-    if (! array_key_exists('anexo', $_FILES)) {
+    if (array_key_exists('nome', $_POST)
+        && strlen ($_POST['nome']) > 0) {
+        $tarefa -> setNome($_POST['nome']);
+    } else {
         $tem_erros = true;
-        $erros_validacao['anexo'] = 'Você deve selecionar um arquivo para anexar';
-    }else{
-        if (tratar_anexo ($_FILES['anexo'])) {
-            $nome = $_FILES['anexo']['name'];
-            $anexo = [
-                'tarefa_id'=> $tarefa_id,
-                'nome'=> substr($nome, 0,-4),
-                'arquivo'=> $nome,
-            ];
-        } else{
-            $tem_erros = true;
-            $erros_validacao['anexo'] = 'Envie anexos no formato ZIP ou PDF';
-        }
-}
-
-    if (! $tem_erros) {
-        gravar_anexo($conexao, $anexo);
-
-        if(
-            array_key_exists('lembrete', $_POST)&& $_POST['lembrete'] == '1'
-        ){
-        enviar_email($tarefa);
+        $erros_validacao['nome'] = 'O nome da tarefa é obrigatório!';
     }
 
-    header ('Location: tarefas.php');
-    die();
-}
-}
+    if (array_key_exists('descricao', $_POST)){
+        $tarefa -> setDescricao($_POST['descricao']);
 
-$tarefa = buscar_tarefa($conexao, $tarefa_id);
+    }
 
-$anexos = buscar_anexos($conexao, $tarefa_id);
+    if (array_key_exists('prazo', $_POST)
+        && strlen ($_POST['prazo']) > 0) {
+        if (validar_data($_POST['prazo'])) {
+            $tarefa->setPrazo(traduz_data_br_para_objeto($_POST['prazo']));
+        } else {
+            $tem_erros = true;
+            $erros_validacao['prazo'] = 'O prazo informado é inválido!';
+        }
+    }
+
+    $tarefa -> setPrioridade($_POST['prioridade']);
+
+    if (array_key_exists('concluida', $_POST)) {
+        $tarefa -> setConcluida(true);
+    
+    }
+
+    if (! $tem_erros) {
+        $repositorio_tarefas->salvar($tarefa);
+
+        if (isset($_POST['lembrete']) 
+            && $_POST['lembrete'] == '1') {
+            enviar_email($tarefa);
+        }
+
+        header('Location: tarefas.php');
+        die();
+    }
+}
 
 include "template_tarefa.php";
-
-?>
