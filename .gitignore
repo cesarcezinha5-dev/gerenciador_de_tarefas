@@ -1,0 +1,5 @@
+config.php
+mensagem.log
+anexos/*
+!anexos/.gitkeep
+.vscode/
